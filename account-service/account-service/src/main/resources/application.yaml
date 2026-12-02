@@ -35,12 +35,27 @@ eureka:
 
 #langchain with groq API Key
 
+# langchain4j:
+#   open-ai:
+#     chat-model:
+#       api-key: ${GROQ_API_KEY}
+#       base-url: https://api.groq.com/openai/v1
+#       model-name: openai/gpt-oss-120b
+#       temperature: 0.5
+#       log-requests: true
+#       log-responses: true
+
+app:
+  llm:
+    chat-model: qwen3.5:4b
+    coding-model: qwen2.5-coder:7b
+
 langchain4j:
   open-ai:
     chat-model:
-      api-key: ${GROQ_API_KEY}
-      base-url: https://api.groq.com/openai/v1
-      model-name: openai/gpt-oss-120b
+      api-key: dummy
+      base-url: http://192.168.50.1:11434/v1
+      model-name: ${app.llm.chat-model}
       temperature: 0.5
       log-requests: true
       log-responses: true
