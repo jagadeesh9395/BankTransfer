@@ -2,6 +2,15 @@ const API_BASE = '/api/v1';
 let currentUser = null;
 let lastKnownBalance = null;
 let isSending = false;
+let thinkingTimer = null;
+let isBalanceVisible = localStorage.getItem('bank_ai_balance_visible') !== 'false';
+
+const THINKING_PHRASES = [
+    'Bank AI is thinking...',
+    'Analyzing your request...',
+    'Retrieving live account data...',
+    'Synthesizing response...'
+];
 
 window.addEventListener('DOMContentLoaded', async function () {
     const userStr = sessionStorage.getItem('user');
@@ -14,6 +23,7 @@ window.addEventListener('DOMContentLoaded', async function () {
     document.getElementById('userName').textContent = currentUser.username;
 
     initTheme();
+    initBalanceVisibility();
     initTextareaAutoResize();
     initScrollListener();
 
@@ -23,18 +33,17 @@ window.addEventListener('DOMContentLoaded', async function () {
 
 function initTheme() {
     const saved = localStorage.getItem('bank_ai_theme');
-    if (saved === 'dark') {
-        document.body.classList.add('dark-theme');
-        document.getElementById('themeIconSun').style.display = 'block';
-        document.getElementById('themeIconMoon').style.display = 'none';
-    }
+    const isLight = saved === 'light';
+    document.body.classList.toggle('light-theme', isLight);
+    document.getElementById('themeIconSun').style.display = isLight ? 'none' : 'block';
+    document.getElementById('themeIconMoon').style.display = isLight ? 'block' : 'none';
 }
 
 function toggleTheme() {
-    const isDark = document.body.classList.toggle('dark-theme');
-    localStorage.setItem('bank_ai_theme', isDark ? 'dark' : 'light');
-    document.getElementById('themeIconSun').style.display = isDark ? 'block' : 'none';
-    document.getElementById('themeIconMoon').style.display = isDark ? 'none' : 'block';
+    const isLight = document.body.classList.toggle('light-theme');
+    localStorage.setItem('bank_ai_theme', isLight ? 'light' : 'dark');
+    document.getElementById('themeIconSun').style.display = isLight ? 'none' : 'block';
+    document.getElementById('themeIconMoon').style.display = isLight ? 'block' : 'none';
 }
 
 function initTextareaAutoResize() {
@@ -86,9 +95,33 @@ async function syncContextFromBackend() {
     }
 }
 
+function initBalanceVisibility() {
+    const eyeOpen = document.getElementById('eyeOpenIcon');
+    const eyeClosed = document.getElementById('eyeClosedIcon');
+    if (eyeOpen && eyeClosed) {
+        eyeOpen.style.display = isBalanceVisible ? 'block' : 'none';
+        eyeClosed.style.display = isBalanceVisible ? 'none' : 'block';
+    }
+    renderHeaderBalance();
+}
+
+function toggleBalanceVisibility() {
+    isBalanceVisible = !isBalanceVisible;
+    localStorage.setItem('bank_ai_balance_visible', String(isBalanceVisible));
+    initBalanceVisibility();
+}
+
+function renderHeaderBalance() {
+    const balEl = document.getElementById('headerBalance');
+    if (typeof lastKnownBalance !== 'number') {
+        balEl.textContent = isBalanceVisible ? '--' : '₹ ••••••';
+        return;
+    }
+    balEl.textContent = isBalanceVisible ? formatCurrency(lastKnownBalance) : '₹ ••••••';
+}
+
 function updateAccountPill(accountNumber, balance, animateChange = true) {
     const accEl = document.getElementById('headerAccountNumber');
-    const balEl = document.getElementById('headerBalance');
     const pillEl = document.getElementById('accountPill');
 
     if (accountNumber) {
@@ -98,23 +131,44 @@ function updateAccountPill(accountNumber, balance, animateChange = true) {
     if (typeof balance === 'number') {
         const formatted = formatCurrency(balance);
         const changed = lastKnownBalance !== null && Math.abs(lastKnownBalance - balance) > 0.001;
-        balEl.textContent = formatted;
         lastKnownBalance = balance;
+        renderHeaderBalance();
 
         if (animateChange && changed) {
             pillEl.classList.remove('balance-updated');
-            void pillEl.offsetWidth; // trigger reflow
+            void pillEl.offsetWidth;
             pillEl.classList.add('balance-updated');
-            showToast(`Balance updated: ${formatted}`, 'success');
+            showToast(`Balance updated: ${isBalanceVisible ? formatted : '₹ ••••••'}`, 'success');
         }
     }
 }
 
 function formatCurrency(amount) {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat('en-IN', {
         style: 'currency',
-        currency: 'USD'
+        currency: 'INR',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
     }).format(amount);
+}
+
+function getAiRobotSvg(size = 24) {
+    return `
+        <svg class="ai-robot-svg" width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <line x1="22" y1="10" x2="25" y2="18" stroke="#67e8f9" stroke-width="2.2" stroke-linecap="round"/>
+            <line x1="42" y1="10" x2="39" y2="18" stroke="#67e8f9" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="22" cy="8" r="3" fill="#22d3ee" class="antenna-glow"/>
+            <circle cx="42" cy="8" r="3" fill="#22d3ee" class="antenna-glow"/>
+            <path d="M16 28C16 20 23 16 32 16C41 16 48 20 48 28" stroke="#67e8f9" stroke-width="1.8" stroke-linecap="round"/>
+            <rect x="17" y="20" width="30" height="22" rx="10" fill="rgba(8, 47, 73, 0.9)" stroke="#22d3ee" stroke-width="2"/>
+            <circle cx="13" cy="31" r="3.2" fill="#0891b2" stroke="#67e8f9" stroke-width="1.5"/>
+            <circle cx="51" cy="31" r="3.2" fill="#0891b2" stroke="#67e8f9" stroke-width="1.5"/>
+            <circle cx="26" cy="31" r="3.5" fill="#22d3ee" class="eye-glow"/>
+            <circle cx="38" cy="31" r="3.5" fill="#22d3ee" class="eye-glow"/>
+            <rect x="24" y="45" width="16" height="12" rx="6" fill="rgba(8, 47, 73, 0.9)" stroke="#22d3ee" stroke-width="1.8"/>
+            <circle cx="32" cy="51" r="3" fill="#67e8f9" class="core-glow"/>
+        </svg>
+    `;
 }
 
 function showWelcomeMessage(displayName) {
@@ -124,9 +178,13 @@ function showWelcomeMessage(displayName) {
     const welcomeDiv = document.createElement('div');
     welcomeDiv.className = 'welcome-message';
     welcomeDiv.innerHTML = `
-        <div class="welcome-badge">AI Banking Ready</div>
+        <div class="holo-hero">
+            <div class="holo-hero-glow"></div>
+            <div class="holo-speech-bubble"><span></span><span></span><span></span><span></span></div>
+            ${getAiRobotSvg(94)}
+        </div>
         <h3>Welcome back, ${escapeHtml(displayName)}!</h3>
-        <p>I'm synced with your live account. Ask me anything or pick a quick action below.</p>
+        <p>Your holographic AI banking assistant is synced with your live account.</p>
         <div class="welcome-cards">
             <div class="welcome-card" onclick="quickAction('What is my account balance?')">
                 <div class="welcome-card-icon">
@@ -225,7 +283,6 @@ async function sendMessage() {
     const message = input.value.trim();
     if (!message) return;
 
-    // Remove welcome screen on first message
     const welcome = document.querySelector('.welcome-message');
     if (welcome) {
         welcome.remove();
@@ -281,11 +338,7 @@ function addMessage(text, sender, scroll = true) {
                 <circle cx="12" cy="7" r="4"></circle>
             </svg>
            </div>`
-        : `<div class="message-avatar">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 2L14.8 8.5L21.5 9.3L16.4 13.8L17.9 20.5L12 16.9L6.1 20.5L7.6 13.8L2.5 9.3L9.2 8.5L12 2Z"></path>
-            </svg>
-           </div>`;
+        : `<div class="message-avatar">${getAiRobotSvg(24)}</div>`;
 
     const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const renderedBody = sender === 'bot' ? renderMarkdown(text) : `<p>${escapeHtml(text).replace(/\n/g, '<br>')}</p>`;
@@ -337,11 +390,23 @@ async function copyText(text, btn) {
 }
 
 function showTypingIndicator() {
-    document.getElementById('typingIndicator').style.display = 'flex';
+    const indicator = document.getElementById('typingIndicator');
+    const statusEl = document.getElementById('aiThinkingStatus');
+    let idx = 0;
+    statusEl.textContent = THINKING_PHRASES[0];
+
+    clearInterval(thinkingTimer);
+    thinkingTimer = setInterval(() => {
+        idx = (idx + 1) % THINKING_PHRASES.length;
+        statusEl.textContent = THINKING_PHRASES[idx];
+    }, 1500);
+
+    indicator.style.display = 'flex';
     scrollToBottom(true);
 }
 
 function hideTypingIndicator() {
+    clearInterval(thinkingTimer);
     document.getElementById('typingIndicator').style.display = 'none';
 }
 
@@ -367,12 +432,13 @@ function showToast(message, type = 'info') {
     }, 2800);
 }
 
-/* Safe Markdown-to-HTML Renderer (handles tables, lists, bold, italic, code, headings, status badges) */
+/* Safe Markdown-to-HTML Renderer */
 function renderMarkdown(raw) {
     if (!raw) return '';
 
-    // Normalize flattened "||" table rows if an LLM outputs a table on one line
-    let text = raw.replace(/\|\s*\|/g, '|\n|');
+    let text = raw
+        .replace(/\$(\s?\d[\d,]*(?:\.\d{1,2})?)/g, '₹$1')
+        .replace(/\|\s*\|/g, '|\n|');
     const lines = text.split(/\r?\n/);
 
     let html = '';
@@ -386,10 +452,9 @@ function renderMarkdown(raw) {
             continue;
         }
 
-        // Markdown Table detection: header line with pipes followed by separator line |---|
         if (line.startsWith('|') && i + 1 < lines.length && /^\|?[\s:-]+\|[\s|:-]+$/.test(lines[i + 1].trim())) {
             const headers = parseTableRow(line);
-            i += 2; // skip header and separator
+            i += 2;
             const rows = [];
             while (i < lines.length && lines[i].trim().startsWith('|')) {
                 rows.push(parseTableRow(lines[i].trim()));
@@ -399,7 +464,6 @@ function renderMarkdown(raw) {
             continue;
         }
 
-        // Headings
         const headingMatch = line.match(/^(#{1,4})\s+(.+)$/);
         if (headingMatch) {
             const level = headingMatch[1].length;
@@ -408,7 +472,6 @@ function renderMarkdown(raw) {
             continue;
         }
 
-        // Unordered list
         if (/^[-*]\s+/.test(line)) {
             html += '<ul>';
             while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
@@ -419,7 +482,6 @@ function renderMarkdown(raw) {
             continue;
         }
 
-        // Ordered list
         if (/^\d+\.\s+/.test(line)) {
             html += '<ol>';
             while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
@@ -430,7 +492,6 @@ function renderMarkdown(raw) {
             continue;
         }
 
-        // Paragraph
         const paraLines = [];
         while (
             i < lines.length &&
@@ -486,11 +547,8 @@ function formatTableCell(cell) {
 
 function formatInline(text) {
     let escaped = escapeHtml(text);
-    // Inline code
     escaped = escaped.replace(/`([^`]+)`/g, '<code>$1</code>');
-    // Bold
     escaped = escaped.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-    // Italic
     escaped = escaped.replace(/\*([^*]+)\*/g, '<em>$1</em>');
     return escaped;
 }

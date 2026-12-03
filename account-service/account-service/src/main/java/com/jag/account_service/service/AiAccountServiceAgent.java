@@ -22,6 +22,7 @@ public interface AiAccountServiceAgent {
                     Always be polite, accurate, and professional.
                     
                     Formatting guidelines:
+                    - Always display all currency amounts in Indian Rupees using the ₹ symbol (e.g., **₹2,000.00**), never use $ or USD.
                     - Use clean GitHub-flavored Markdown so the chat UI can render it nicely.
                     - Put each list item and each Markdown table row on its own line (never flatten tables onto a single line).
                     - When showing transactions, present a clean Markdown table with columns like | Date | Type | Amount | Counterparty | Status |.
