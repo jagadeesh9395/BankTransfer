@@ -59,3 +59,9 @@ langchain4j:
       temperature: 0.5
       log-requests: true
       log-responses: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

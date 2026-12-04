@@ -31,21 +31,23 @@ public class SecurityConfig {
 
     private final UserLoginRepository userLoginRepository;
 
-
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-            .csrf(csrf -> csrf.disable())
-            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
-            .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/v1/auth/**").permitAll()
-                .requestMatchers("/api/v1/ai/**").permitAll()
-                .requestMatchers("/api/v1/accounts/**", "/api/v1/customers/**").permitAll()
-                .requestMatchers("/", "/index.html", "/chat.html", "/css/**", "/js/**", "/images/**", "/static/**", "/favicon.ico", "/error", "/**/*.html", "/**/*.css", "/**/*.js", "/**/*.png", "/**/*.jpg", "/**/*.svg", "/**/*.ico").permitAll()
-                .anyRequest().authenticated()
-            )
-            .authenticationProvider(authenticationProvider());
+                .csrf(csrf -> csrf.disable())
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/api/v1/auth/**").permitAll()
+                        .requestMatchers("/api/v1/ai/**").permitAll()
+                        .requestMatchers("/api/v1/accounts/**", "/api/v1/customers/**").permitAll()
+                        .requestMatchers("/actuator/health", "/actuator/info").permitAll()
+                        .requestMatchers("/", "/index.html", "/chat.html", "/css/**", "/js/**", "/images/**",
+                                "/static/**", "/favicon.ico", "/error", "/**/*.html", "/**/*.css", "/**/*.js",
+                                "/**/*.png", "/**/*.jpg", "/**/*.svg", "/**/*.ico")
+                        .permitAll()
+                        .anyRequest().authenticated())
+                .authenticationProvider(authenticationProvider());
 
         return http.build();
     }
@@ -88,7 +90,8 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(List.of("http://localhost:8080", "http://localhost:8081", "http://localhost:3000"));
+        configuration
+                .setAllowedOrigins(List.of("http://localhost:8080", "http://localhost:8081", "http://localhost:3000"));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
