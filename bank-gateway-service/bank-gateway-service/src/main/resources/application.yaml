@@ -17,7 +17,7 @@ spring:
             - id: ACCOUNT-SERVICE
               uri: lb://account-service
               predicates:
-                - Path=/api/v1/accounts/**,/api/v1/ai/**,/api/v1/auth/**,/,/index.html,/chat.html,/css/**,/js/**,/images/**
+                - Path=/api/v1/accounts/**,/api/v1/auth/**,/,/index.html,/chat.html,/css/**,/js/**,/images/**
             - id: TRANSACTION-SERVICE
               uri: lb://transaction-service
               predicates:
@@ -25,7 +25,7 @@ spring:
             - id: AI-INTELLIGENCE-SERVICE
               uri: lb://ai-intelligence-service
               predicates:
-                - Path=/api/v1/intelligence/**,/api/v1/copilot/**,/api/v1/triage/**,/api/v1/disputes/**
+                - Path=/api/v1/ai/**,/api/v1/intelligence/**,/api/v1/copilot/**,/api/v1/triage/**,/api/v1/disputes/**
 
 eureka:
   client:

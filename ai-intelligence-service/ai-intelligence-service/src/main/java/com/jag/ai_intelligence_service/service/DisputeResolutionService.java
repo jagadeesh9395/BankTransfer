@@ -43,6 +43,7 @@ public class DisputeResolutionService {
                - policyReference: cited policy source/rule or "STANDARD_DISPUTE_REVIEW"
                - recommendedAction: one of PROVISIONAL_CREDIT_AND_HOLD, ESCALATE_TO_FRAUD_OPS, REQUEST_CUSTOMER_VERIFICATION, REJECT_INSUFFICIENT_EVIDENCE
                - riskIndicators: list of short indicator tags
+            /no_think
             """;
 
     private final ChatClient chatClient;

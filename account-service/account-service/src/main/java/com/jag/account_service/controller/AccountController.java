@@ -3,6 +3,7 @@ package com.jag.account_service.controller;
 import com.jag.account_service.dto.AccountProfileResponse;
 import com.jag.account_service.dto.AccountRequest;
 import com.jag.account_service.dto.AccountResponse;
+import com.jag.account_service.dto.UserAccountContextResponse;
 import com.jag.account_service.entity.nosql.AccountAuditLog;
 import com.jag.account_service.service.AccountService;
 import jakarta.validation.Valid;
@@ -33,5 +34,10 @@ public class AccountController {
     @GetMapping("/{accountNumber}/device-history")
     public ResponseEntity<List<AccountAuditLog>> getDeviceHistory(@PathVariable String accountNumber) {
         return ResponseEntity.ok(accountService.getDeviceHistory(accountNumber));
+    }
+
+    @GetMapping("/user-context")
+    public ResponseEntity<UserAccountContextResponse> getUserContext(@RequestParam(required = false) String username) {
+        return ResponseEntity.ok(accountService.getUserAccountContext(username));
     }
 }

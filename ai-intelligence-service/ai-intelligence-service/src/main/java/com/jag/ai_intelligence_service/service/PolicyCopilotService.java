@@ -37,6 +37,7 @@ public class PolicyCopilotService {
             2. If the retrieved policy chunks do not contain enough information to answer the question completely and accurately, respond with the exact string: INSUFFICIENT_POLICY_CONTEXT
             3. Do not add apologies, explanations, or extra text when returning INSUFFICIENT_POLICY_CONTEXT.
             4. When the answer IS present in the retrieved chunks, cite the policy category/source and effectiveDate if available.
+            /no_think
             """;
 
     private static final PromptTemplate GROUNDED_QUERY_TEMPLATE = PromptTemplate.builder()

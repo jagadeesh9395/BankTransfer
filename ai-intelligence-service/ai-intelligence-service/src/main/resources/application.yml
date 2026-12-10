@@ -6,7 +6,7 @@ spring:
     name: ai-intelligence-service
   autoconfigure:
     exclude:
-      - dev.langchain4j.openai.spring.OpenAiAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiEmbeddingAutoConfiguration
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:local-ollama}
   threads:
@@ -94,25 +94,12 @@ spring:
         options:
           model: ${app.llm.chat-model}
           temperature: 0.1
-      embedding:
-        options:
-          model: ${app.llm.embedding-model}
 
 app:
   llm:
     provider: local-ollama
     chat-model: qwen3.5:4b
-    embedding-model: nomic-embed-text
-
-langchain4j:
-  open-ai:
-    chat-model:
-      api-key: dummy
-      base-url: http://192.168.50.1:11434/v1
-      model-name: ${app.llm.chat-model}
-      temperature: 0.4
-      log-requests: true
-      log-responses: true
+    embedding-model: all-MiniLM-L6-v2 (in-memory)
 
 ---
 spring:
@@ -140,13 +127,3 @@ app:
     provider: cloud-groq
     chat-model: openai/gpt-oss-120b
     embedding-model: nomic-embed-text
-
-langchain4j:
-  open-ai:
-    chat-model:
-      api-key: ${GROQ_API_KEY:}
-      base-url: https://api.groq.com/openai/v1
-      model-name: ${app.llm.chat-model}
-      temperature: 0.4
-      log-requests: true
-      log-responses: true

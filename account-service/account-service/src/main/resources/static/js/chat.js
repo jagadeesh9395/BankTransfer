@@ -104,7 +104,7 @@ function initScrollListener() {
 
 async function syncContextFromBackend() {
     try {
-        const res = await fetch(`${API_BASE}/ai/context?username=${encodeURIComponent(currentUser.username)}`, {
+        const res = await fetch(`${INTEL_API_BASE}/ai/context?username=${encodeURIComponent(currentUser.username)}`, {
             credentials: 'include'
         });
         if (!res.ok) {
@@ -255,7 +255,7 @@ function showWelcomeMessage(displayName) {
 
 async function clearChatHistory() {
     try {
-        const res = await fetch(`${API_BASE}/ai/history?username=${encodeURIComponent(currentUser.username)}`, {
+        const res = await fetch(`${INTEL_API_BASE}/ai/history?username=${encodeURIComponent(currentUser.username)}`, {
             method: 'DELETE',
             credentials: 'include'
         });
@@ -329,7 +329,7 @@ async function sendMessage() {
     showTypingIndicator();
 
     try {
-        const response = await fetch(`${API_BASE}/ai/chat`, {
+        const response = await fetch(`${INTEL_API_BASE}/ai/chat`, {
             method: 'POST',
             credentials: 'include',
             headers: { 'Content-Type': 'application/json' },
@@ -697,7 +697,7 @@ async function ingestPolicyFile() {
     startAnalyzingCard('ingestAnalyzingBox', [
         'Extracting PDF text with Apache Tika...',
         'Chunking policy with TokenTextSplitter...',
-        'Generating nomic-embed-text vectors...',
+        'Generating in-memory ONNX (all-MiniLM-L6-v2) vectors...',
         'Persisting policy vectors into MongoDB...'
     ], `Category: ${category} · Effective: ${effectiveDate}`);
 
@@ -733,7 +733,7 @@ async function ingestPolicyText() {
 
     startAnalyzingCard('ingestAnalyzingBox', [
         'Splitting policy text into token chunks...',
-        'Computing embeddings via Ollama...',
+        'Computing in-memory ONNX embeddings...',
         'Saving policy vectors to MongoDB...'
     ], `Title: ${title}`);
 

@@ -4,6 +4,7 @@ import com.jag.ai_intelligence_service.dto.AnomalyMetrics;
 import com.jag.ai_intelligence_service.entity.SettledTransactionDocument;
 import com.jag.ai_intelligence_service.event.TransactionSettledEvent;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.bson.Document;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -17,6 +18,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AnomalyDetectionService {
@@ -111,6 +113,10 @@ public class AnomalyDetectionService {
         }
 
         boolean flagged = !reasons.isEmpty();
+
+        log.info("Anomaly evaluation for ref={}: amount=₹{}, avg90DaySpend=₹{}, txCount90Days={}, velocity1h={}, newPayee={}, flagged={}",
+                event.transactionReference(), String.format("%.2f", txAmount), String.format("%.2f", avg90DaySpend),
+                txCount90Days, velocity1Hour + 1, newPayee, flagged);
 
         // 5. Persist current settled transaction for future 90-day aggregations
         SettledTransactionDocument doc = SettledTransactionDocument.builder()

@@ -3,6 +3,7 @@ package com.jag.account_service.service;
 import com.jag.account_service.dto.AccountProfileResponse;
 import com.jag.account_service.dto.AccountRequest;
 import com.jag.account_service.dto.AccountResponse;
+import com.jag.account_service.dto.UserAccountContextResponse;
 import com.jag.account_service.entity.nosql.AccountAuditLog;
 import com.jag.account_service.entity.sql.Account;
 import com.jag.account_service.entity.sql.AccountStatus;
@@ -10,6 +11,7 @@ import com.jag.account_service.entity.sql.Customer;
 import com.jag.account_service.repository.nosql.AccountAuditRepository;
 import com.jag.account_service.repository.sql.AccountRepository;
 import com.jag.account_service.repository.sql.CustomerRepository;
+import com.jag.account_service.util.AccountCustomerUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +26,7 @@ public class AccountService {
     private final AccountRepository accountRepository;
     private final CustomerRepository customerRepository;
     private final AccountAuditRepository accountAuditRepository;
+    private final AccountCustomerUtil accountCustomerUtil;
 
     @Transactional
     public AccountResponse createAccount(AccountRequest request) {
@@ -68,5 +71,26 @@ public class AccountService {
 
     public List<AccountAuditLog> getDeviceHistory(String accountNumber) {
         return accountAuditRepository.findByAccountNumberOrderByTimestampDesc(accountNumber);
+    }
+
+    @Transactional(readOnly = true)
+    public UserAccountContextResponse getUserAccountContext(String username) {
+        String resolvedUser = (username == null || username.isBlank()) ? "anonymous" : username.trim();
+        String customerName = accountCustomerUtil.getCustomerNameByUsername(resolvedUser);
+        String accountNumber = accountCustomerUtil.getAccountNumberByUsername(resolvedUser);
+
+        if (customerName == null || customerName.isBlank()) {
+            customerName = "Guest";
+        }
+        java.math.BigDecimal balance = null;
+        if (accountNumber != null && !accountNumber.isBlank()) {
+            balance = accountRepository.findByAccountNumber(accountNumber)
+                    .map(Account::getBalance)
+                    .orElse(null);
+        } else {
+            accountNumber = "N/A";
+        }
+
+        return new UserAccountContextResponse(resolvedUser, customerName, accountNumber, balance);
     }
 }
