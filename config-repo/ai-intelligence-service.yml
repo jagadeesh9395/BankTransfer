@@ -5,11 +5,48 @@ spring:
   threads:
     virtual:
       enabled: true
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 25MB
+  mongodb:
+    uri: ${MONGODB_URI:mongodb://localhost:27017/bank_intelligence_rag}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: ai-anomaly-triage-group
+      auto-offset-reset: latest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "*"
+        spring.json.value.default.type: com.jag.ai_intelligence_service.event.TransactionSettledEvent
+        spring.json.use.type.headers: false
+    listener:
+      missing-topics-fatal: false
+
+management:
+  metrics:
+    distribution:
+      percentiles-histogram:
+        ai.llm.call.latency: true
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      llmCircuitBreaker:
+        registerHealthIndicator: true
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 15s
+        permittedNumberOfCallsInHalfOpenState: 3
 
 app:
   rag:
     top-k: 3
-    similarity-threshold: 0.35
+    similarity-threshold: 0.10
   kafka:
     topics:
       transaction-settled: transaction-settled-events

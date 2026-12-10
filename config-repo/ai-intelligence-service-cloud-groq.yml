@@ -1,0 +1,17 @@
+spring:
+  ai:
+    openai:
+      api-key: ${GROQ_API_KEY:}
+      base-url: https://api.groq.com/openai/v1
+      timeout: 120s
+      max-retries: 2
+      chat:
+        options:
+          model: ${app.llm.chat-model}
+          temperature: 0.1
+
+app:
+  llm:
+    provider: cloud-groq
+    chat-model: openai/gpt-oss-120b
+    embedding-model: all-MiniLM-L6-v2 (in-memory)

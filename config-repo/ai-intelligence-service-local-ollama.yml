@@ -1,0 +1,17 @@
+spring:
+  ai:
+    openai:
+      api-key: dummy
+      base-url: http://192.168.50.1:11434/v1
+      timeout: 300s
+      max-retries: 1
+      chat:
+        options:
+          model: ${app.llm.chat-model}
+          temperature: 0.1
+
+app:
+  llm:
+    provider: local-ollama
+    chat-model: qwen3.5:4b
+    embedding-model: all-MiniLM-L6-v2 (in-memory)

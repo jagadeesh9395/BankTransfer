@@ -904,30 +904,64 @@ async function loadAnomalyAssessments() {
         container.innerHTML = records.map(r => {
             const a = r.assessment || {};
             const m = r.metrics || {};
+            const score = typeof a.score === 'number' ? a.score : 0;
+            const riskLevel = score >= 75 ? 'high' : score >= 45 ? 'medium' : 'low';
+            const isFallback = (a.reasoning || '').includes('[RULE_BASED_FALLBACK]');
+            const engineBadge = isFallback
+                ? '<span class="status-badge pending" title="Resilience4j Circuit Breaker Fallback">RULE-BASED FALLBACK</span>'
+                : '<span class="status-badge success">SPRING AI SCORED</span>';
             const holdBadge = a.requiresHold
                 ? '<span class="status-badge failed">REQUIRES HOLD</span>'
                 : '<span class="status-badge pending">MONITOR</span>';
+            const avgLabel = m.txCount90Days === 0
+                ? `${formatCurrency(0)} <small style="opacity:0.75;">(Cold-start)</small>`
+                : formatCurrency(m.avg90DaySpend || 0);
+            const timeLabel = r.triagedAt ? new Date(r.triagedAt).toLocaleString() : '--';
+            const routeLabel = `${r.sourceAccount || '--'} → ${r.destinationAccount || '--'}`;
+
             return `
                 <div class="holo-card">
                     <div class="holo-card-header">
-                        <h3>${escapeHtml(r.transactionReference)} · ${formatCurrency(r.amount)}</h3>
-                        <div style="display:flex; gap:8px; align-items:center;">
+                        <div>
+                            <h3>${escapeHtml(r.transactionReference)} · ${formatCurrency(r.amount)}</h3>
+                            <span class="message-time">${escapeHtml(routeLabel)} · ${escapeHtml(timeLabel)}</span>
+                        </div>
+                        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                             <span class="holo-tag">${escapeHtml(a.category || 'ANOMALY')}</span>
+                            ${engineBadge}
                             ${holdBadge}
                         </div>
                     </div>
                     <div class="meta-grid">
-                        <div class="meta-item"><span>Risk Score</span><strong>${a.score ?? '--'} / 100</strong></div>
-                        <div class="meta-item"><span>90-Day Avg Spend</span><strong>${formatCurrency(m.avg90DaySpend || 0)}</strong></div>
+                        <div class="meta-item">
+                            <span>Risk Score</span>
+                            <strong>${a.score ?? '--'} / 100</strong>
+                            <div class="risk-bar-track"><div class="risk-bar-fill ${riskLevel}" style="width:${Math.min(Math.max(score, 0), 100)}%"></div></div>
+                        </div>
+                        <div class="meta-item"><span>90-Day Avg Spend</span><strong>${avgLabel}</strong></div>
                         <div class="meta-item"><span>1h Velocity</span><strong>${m.velocity1Hour ?? 0} txns</strong></div>
                         <div class="meta-item"><span>New Payee</span><strong>${m.newPayee ? 'YES' : 'NO'}</strong></div>
                     </div>
                     <p class="panel-subtitle">${escapeHtml(a.reasoning || '')}</p>
+                    <div class="form-row" style="justify-content:flex-end;">
+                        <button class="holo-btn secondary" onclick="openDisputeFromTriage('${escapeHtml(r.transactionReference)}', '${r.amount}', '${escapeHtml(r.destinationAccount || '')}')">
+                            Raise Dispute for This Transaction
+                        </button>
+                    </div>
                 </div>
             `;
         }).join('');
     } catch (err) {
         container.innerHTML = '<div class="holo-card"><p class="panel-subtitle">Could not load anomaly assessments. Ensure ai-intelligence-service (:8083) is running.</p></div>';
+    }
+}
+
+function openDisputeFromTriage(txRef, amount, destinationAccount) {
+    switchMode('disputes');
+    const claimInput = document.getElementById('disputeClaimInput');
+    if (claimInput) {
+        claimInput.value = `I did not authorize transaction ${txRef} of ₹${amount} to ${destinationAccount}`;
+        claimInput.focus();
     }
 }
 

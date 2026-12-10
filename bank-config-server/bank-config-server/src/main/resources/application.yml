@@ -5,12 +5,7 @@ spring:
   application:
     name: bank-config-server
   profiles:
-    active: native
-  cloud:
-    config:
-      server:
-        native:
-          search-locations: ${CONFIG_REPO_PATH:file:///F:/WorkSpace/BankTransfer/config-repo}
+    active: ${CONFIG_SERVER_PROFILE:native}
 
 eureka:
   client:
@@ -26,3 +21,30 @@ management:
     web:
       exposure:
         include: health,info
+
+---
+spring:
+  config:
+    activate:
+      on-profile: native
+  cloud:
+    config:
+      server:
+        native:
+          search-locations: ${CONFIG_REPO_PATH:file:///F:/WorkSpace/BankTransfer/config-repo}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: git
+  cloud:
+    config:
+      server:
+        git:
+          uri: ${CONFIG_GIT_URI:https://github.com/your-org/banktransfer-config-repo.git}
+          default-label: ${CONFIG_GIT_BRANCH:main}
+          clone-on-start: true
+          force-pull: true
+          username: ${CONFIG_GIT_USERNAME:}
+          password: ${CONFIG_GIT_TOKEN:}
