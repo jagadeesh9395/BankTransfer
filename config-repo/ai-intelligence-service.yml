@@ -1,0 +1,21 @@
+server:
+  port: 8083
+
+spring:
+  threads:
+    virtual:
+      enabled: true
+
+app:
+  rag:
+    top-k: 3
+    similarity-threshold: 0.35
+  kafka:
+    topics:
+      transaction-settled: transaction-settled-events
+  triage:
+    lookback-days: 90
+    spend-multiplier: 3.0
+    velocity-1h-threshold: 5
+    new-payee-min-amount: 5000.0
+    cold-start-high-amount: 10000.0

@@ -1043,6 +1043,28 @@ body.light-theme .holo-prompt-bar {
     box-shadow: 0 0 22px rgba(34, 211, 238, 0.65);
 }
 
+.stop-btn {
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    color: white;
+    border: 1px solid rgba(252, 165, 165, 0.6);
+    border-radius: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    box-shadow: 0 0 16px rgba(239, 68, 68, 0.45);
+    animation: fadeInUp 0.2s ease;
+}
+
+.stop-btn:hover {
+    transform: scale(1.06);
+    box-shadow: 0 0 22px rgba(239, 68, 68, 0.7);
+}
+
 .send-btn:disabled {
     opacity: 0.6;
     cursor: not-allowed;
@@ -1116,4 +1138,350 @@ body.light-theme .holo-prompt-bar {
     .message {
         max-width: 92%;
     }
+}
+
+/* 4-Mode Holographic Navigation Tabs */
+.ai-mode-tabs {
+    display: flex;
+    gap: 8px;
+    padding: 10px 26px;
+    background: rgba(5, 16, 36, 0.92);
+    border-bottom: 1px solid var(--border-color);
+    overflow-x: auto;
+}
+
+body.light-theme .ai-mode-tabs {
+    background: #f8fafc;
+}
+
+.mode-tab {
+    padding: 8px 16px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+}
+
+.mode-tab:hover {
+    color: var(--accent-cyan);
+    background: rgba(34, 211, 238, 0.08);
+}
+
+.mode-tab.active {
+    color: #ffffff;
+    background: var(--accent-gradient);
+    border-color: rgba(103, 232, 249, 0.45);
+    box-shadow: 0 0 14px rgba(34, 211, 238, 0.3);
+}
+
+.mode-panel {
+    display: none;
+    flex: 1;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.mode-panel.active {
+    display: flex;
+}
+
+.panel-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 28px;
+    background: var(--chat-bg);
+}
+
+.panel-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.holo-card {
+    background: var(--surface-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.holo-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.holo-card-header h3 {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.holo-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(34, 211, 238, 0.14);
+    border: 1px solid rgba(34, 211, 238, 0.35);
+    color: var(--accent-cyan);
+}
+
+.form-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.holo-input {
+    flex: 1;
+    min-width: 140px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: rgba(3, 12, 28, 0.8);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 13.5px;
+    outline: none;
+}
+
+body.light-theme .holo-input {
+    background: #ffffff;
+}
+
+.holo-input:focus {
+    border-color: var(--accent-cyan);
+    box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.18);
+}
+
+.holo-textarea {
+    resize: vertical;
+}
+
+.holo-btn {
+    padding: 10px 16px;
+    border-radius: 10px;
+    border: 1px solid rgba(103, 232, 249, 0.45);
+    background: var(--accent-gradient);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.holo-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 0 16px rgba(34, 211, 238, 0.4);
+}
+
+.holo-btn.secondary {
+    background: rgba(8, 47, 73, 0.65);
+    color: var(--text-secondary);
+}
+
+.holo-btn.danger {
+    background: rgba(220, 38, 38, 0.85);
+    border-color: rgba(248, 113, 113, 0.6);
+}
+
+.holo-btn.approve {
+    background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+    border-color: rgba(52, 211, 153, 0.6);
+}
+
+.divider-label {
+    text-align: center;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin: 4px 0;
+}
+
+.holo-prompt-bar.compact {
+    padding: 6px 8px 6px 14px;
+}
+
+.holo-prompt-bar.compact input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+}
+
+.result-box {
+    margin-top: 8px;
+    padding: 14px;
+    border-radius: 12px;
+    background: rgba(3, 12, 28, 0.72);
+    border: 1px solid var(--border-color);
+}
+
+body.light-theme .result-box {
+    background: #f8fafc;
+}
+
+.result-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.panel-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+
+.panel-subtitle {
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.cards-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(3, 12, 28, 0.55);
+    border: 1px solid rgba(34, 211, 238, 0.16);
+    font-size: 12.5px;
+}
+
+body.light-theme .meta-grid {
+    background: #f1f5f9;
+}
+
+.meta-item span {
+    display: block;
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.meta-item strong {
+    color: var(--text-primary);
+}
+
+@media (max-width: 900px) {
+    .panel-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Reusable Holographic AI Analyzing Banner */
+.ai-analyzing-slot {
+    margin-top: 8px;
+}
+
+.ai-analyzing-banner {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 18px;
+    background: linear-gradient(135deg, rgba(8, 36, 70, 0.92) 0%, rgba(12, 54, 96, 0.85) 100%);
+    border: 1px solid rgba(34, 211, 238, 0.5);
+    border-radius: 14px;
+    box-shadow: 0 0 24px rgba(34, 211, 238, 0.22);
+    position: relative;
+    overflow: hidden;
+    animation: fadeInUp 0.25s ease;
+}
+
+.ai-analyzing-banner::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.14), transparent);
+    transform: translateX(-100%);
+    animation: holoSweep 2.1s infinite;
+    pointer-events: none;
+}
+
+@keyframes holoSweep {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+
+body.light-theme .ai-analyzing-banner {
+    background: #eff6ff;
+    border-color: rgba(37, 99, 235, 0.4);
+}
+
+.ai-analyzing-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+/* Editorial Investigator Illustration Animations */
+.editorial-illus-wrap {
+    width: 82px;
+    height: 82px;
+    flex-shrink: 0;
+    background: #fffbeb;
+    border: 2px solid rgba(251, 191, 36, 0.75);
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 16px rgba(251, 191, 36, 0.25);
+    overflow: hidden;
+}
+
+.illus-gear {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: spin 4s linear infinite;
+}
+
+.illus-gear-rev {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: spinReverse 3.2s linear infinite;
+}
+
+.illus-bulb {
+    animation: bulbPulse 1.5s ease-in-out infinite alternate;
+}
+
+@keyframes bulbPulse {
+    from { opacity: 0.7; transform: scale(0.96); }
+    to { opacity: 1; transform: scale(1.04); filter: drop-shadow(0 0 4px #facc15); }
+}
+
+.illus-arrow {
+    animation: arrowRise 1.6s ease-in-out infinite;
+}
+
+@keyframes arrowRise {
+    0%, 100% { transform: translateY(2px); opacity: 0.75; }
+    50% { transform: translateY(-3px); opacity: 1; }
 }

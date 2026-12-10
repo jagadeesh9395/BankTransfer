@@ -1,5 +1,9 @@
 const API_BASE = '/api/v1';
+const INTEL_API_BASE = window.location.port === '8081'
+    ? `${window.location.protocol}//${window.location.hostname}:8083/api/v1`
+    : '/api/v1';
 let currentUser = null;
+let currentAccountNumber = null;
 let lastKnownBalance = null;
 let isSending = false;
 let thinkingTimer = null;
@@ -28,8 +32,36 @@ window.addEventListener('DOMContentLoaded', async function () {
     initScrollListener();
 
     await syncContextFromBackend();
+    await syncIntelligenceStatus();
     document.getElementById('chatInput').focus();
 });
+
+async function syncIntelligenceStatus() {
+    const statusEl = document.getElementById('intelStatusText');
+    try {
+        const res = await fetch(`${INTEL_API_BASE}/intelligence/status`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const vtLabel = data.virtualThreadsEnabled ? 'Virtual Threads' : 'Standard Threads';
+        statusEl.textContent = `${data.provider} (${data.model}) · ${vtLabel}`;
+    } catch (_) {
+        statusEl.textContent = 'Neural Core Online';
+    }
+}
+
+function switchMode(tab) {
+    document.querySelectorAll('.mode-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+    });
+    document.querySelectorAll('.mode-panel').forEach(panel => {
+        panel.classList.toggle('active', panel.id === `panel-${tab}`);
+    });
+    if (tab === 'triage') {
+        loadAnomalyAssessments();
+    } else if (tab === 'disputes') {
+        loadDisputeTickets();
+    }
+}
 
 function initTheme() {
     const saved = localStorage.getItem('bank_ai_theme');
@@ -125,6 +157,7 @@ function updateAccountPill(accountNumber, balance, animateChange = true) {
     const pillEl = document.getElementById('accountPill');
 
     if (accountNumber) {
+        currentAccountNumber = accountNumber;
         accEl.textContent = accountNumber;
     }
 
@@ -557,4 +590,469 @@ function escapeHtml(text) {
     const div = document.createElement('div');
     div.textContent = text;
     return div.innerHTML;
+}
+
+const analyzingTimers = {};
+
+function getInvestigatorIllustrationSvg() {
+    return `
+        <div class="editorial-illus-wrap" title="AI Compliance Investigator">
+            <svg width="74" height="74" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- Rising Arrow -->
+                <path class="illus-arrow" d="M26 38 C50 32, 72 22, 88 12 L80 10 M88 12 L86 20" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path class="illus-arrow" d="M98 78 V48 M98 48 L92 54 M98 48 L104 54" stroke="#f59e0b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                <!-- Lightbulb -->
+                <g class="illus-bulb">
+                    <circle cx="20" cy="48" r="9" fill="#fde047" stroke="#1e293b" stroke-width="2.2"/>
+                    <path d="M17 57 H23" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
+                    <path d="M20 35 V32 M10 42 L7 40 M30 42 L33 40" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round"/>
+                </g>
+                <!-- Rotating Gears -->
+                <g class="illus-gear">
+                    <circle cx="84" cy="44" r="9" fill="#fde68a" stroke="#1e293b" stroke-width="2.2"/>
+                    <circle cx="84" cy="44" r="3.5" fill="#fffbeb" stroke="#1e293b" stroke-width="1.8"/>
+                    <path d="M84 32 V35 M84 53 V56 M72 44 H75 M93 44 H96" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
+                </g>
+                <g class="illus-gear-rev">
+                    <circle cx="96" cy="96" r="8" fill="#fde68a" stroke="#1e293b" stroke-width="2"/>
+                    <circle cx="96" cy="96" r="3" fill="#fffbeb" stroke="#1e293b" stroke-width="1.6"/>
+                    <path d="M96 85 V88 M96 104 V107 M85 96 H88 M104 96 H107" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
+                </g>
+                <!-- Compliance Star Shield -->
+                <path d="M100 18 L112 22 V31 C112 38 106 43 100 45 C94 43 88 38 88 31 V22 L100 18 Z" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+                <polygon points="100,24 102,29 107,29 103,32 104,37 100,34 96,37 97,32 93,29 98,29" fill="#facc15" stroke="#1e293b" stroke-width="1.2"/>
+                <!-- Checklist Scroll -->
+                <rect x="14" y="80" width="26" height="24" rx="4" fill="#fef3c7" stroke="#1e293b" stroke-width="2"/>
+                <path d="M19 88 L22 91 L26 86 M29 89 H36 M19 96 L22 99 L26 94 M29 97 H36" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round"/>
+                <!-- Investigator Character -->
+                <circle cx="56" cy="30" r="8" fill="#ffffff" stroke="#1e293b" stroke-width="2.2"/>
+                <path d="M50 26 C52 21, 61 21, 63 26" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+                <path d="M46 42 H66 L69 68 H44 Z" fill="#1e293b"/>
+                <path d="M56 42 L54 56 L56 60 L58 56 Z" fill="#fde047"/>
+                <!-- Briefcase -->
+                <rect x="68" y="60" width="20" height="15" rx="3" fill="#1e293b"/>
+                <path d="M74 60 V56 H82 V60" stroke="#1e293b" stroke-width="2"/>
+                <line x1="68" y1="67" x2="88" y2="67" stroke="#fde047" stroke-width="1.5"/>
+                <!-- Walking Legs -->
+                <path d="M50 68 L42 96 M62 68 L70 96" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+        </div>
+    `;
+}
+
+function buildAnalyzingBannerHtml(title, subtitle) {
+    return `
+        <div class="ai-analyzing-banner">
+            ${getInvestigatorIllustrationSvg()}
+            <div class="ai-thinking-text-group" style="flex:1;">
+                <div class="ai-thinking-title"><span class="analyzing-status-text">${escapeHtml(title)}</span></div>
+                <div class="ai-analyzing-sub">${escapeHtml(subtitle)}</div>
+                <div class="ai-neural-wave" style="margin-top:6px;">
+                    <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function startAnalyzingCard(containerId, phrases, subtitle) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    el.style.display = 'block';
+    el.innerHTML = buildAnalyzingBannerHtml(phrases[0], subtitle);
+    clearInterval(analyzingTimers[containerId]);
+    let idx = 0;
+    analyzingTimers[containerId] = setInterval(() => {
+        idx = (idx + 1) % phrases.length;
+        const textEl = el.querySelector('.analyzing-status-text');
+        if (textEl) textEl.textContent = phrases[idx];
+    }, 1800);
+}
+
+function stopAnalyzingCard(containerId, hideContainer = true) {
+    clearInterval(analyzingTimers[containerId]);
+    delete analyzingTimers[containerId];
+    if (hideContainer) {
+        const el = document.getElementById(containerId);
+        if (el) el.style.display = 'none';
+    }
+}
+
+/* ==================== TAB 2: POLICY COPILOT (RAG) ==================== */
+async function ingestPolicyFile() {
+    const fileInput = document.getElementById('policyFileInput');
+    const category = document.getElementById('policyCategory').value;
+    const effectiveDate = document.getElementById('policyEffectiveDate').value;
+
+    if (!fileInput.files || !fileInput.files[0]) {
+        showToast('Please select a policy PDF or document first', 'error');
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append('file', fileInput.files[0]);
+    formData.append('category', category);
+    formData.append('effectiveDate', effectiveDate);
+
+    startAnalyzingCard('ingestAnalyzingBox', [
+        'Extracting PDF text with Apache Tika...',
+        'Chunking policy with TokenTextSplitter...',
+        'Generating nomic-embed-text vectors...',
+        'Persisting policy vectors into MongoDB...'
+    ], `Category: ${category} · Effective: ${effectiveDate}`);
+
+    try {
+        const res = await fetch(`${INTEL_API_BASE}/copilot/ingest`, {
+            method: 'POST',
+            body: formData
+        });
+        stopAnalyzingCard('ingestAnalyzingBox');
+        if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            throw new Error(errBody.error || `HTTP ${res.status}`);
+        }
+        const data = await res.json();
+        fileInput.value = '';
+        showToast(`Ingested ${data.chunksStored} chunks (${data.category})`, 'success');
+    } catch (err) {
+        stopAnalyzingCard('ingestAnalyzingBox');
+        showToast(`Policy file ingestion failed: ${err.message}`, 'error');
+    }
+}
+
+async function ingestPolicyText() {
+    const title = document.getElementById('policyTitleInput').value.trim();
+    const content = document.getElementById('policyTextInput').value.trim();
+    const category = document.getElementById('policyCategory').value;
+    const effectiveDate = document.getElementById('policyEffectiveDate').value;
+
+    if (!title || !content) {
+        showToast('Please enter both policy title and content', 'error');
+        return;
+    }
+
+    startAnalyzingCard('ingestAnalyzingBox', [
+        'Splitting policy text into token chunks...',
+        'Computing embeddings via Ollama...',
+        'Saving policy vectors to MongoDB...'
+    ], `Title: ${title}`);
+
+    try {
+        const res = await fetch(`${INTEL_API_BASE}/copilot/ingest/text`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title, content, category, effectiveDate })
+        });
+        stopAnalyzingCard('ingestAnalyzingBox');
+        if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            throw new Error(errBody.error || `HTTP ${res.status}`);
+        }
+        const data = await res.json();
+        document.getElementById('policyTitleInput').value = '';
+        document.getElementById('policyTextInput').value = '';
+        showToast(`Vectorized ${data.chunksStored} chunks into MongoDB`, 'success');
+    } catch (err) {
+        stopAnalyzingCard('ingestAnalyzingBox');
+        showToast(`Policy text ingestion failed: ${err.message}`, 'error');
+    }
+}
+
+let copilotAbortController = null;
+
+function setCopilotStreamingUi(streaming) {
+    const playBtn = document.getElementById('copilotPlayBtn');
+    const stopBtn = document.getElementById('copilotStopBtn');
+    if (playBtn) playBtn.style.display = streaming ? 'none' : 'flex';
+    if (stopBtn) stopBtn.style.display = streaming ? 'flex' : 'none';
+}
+
+function stopPolicyCopilot() {
+    if (copilotAbortController) {
+        copilotAbortController.abort();
+        copilotAbortController = null;
+    }
+    setCopilotStreamingUi(false);
+    const badge = document.getElementById('copilotGroundBadge');
+    if (badge) {
+        badge.className = 'status-badge pending';
+        badge.textContent = 'STOPPED BY USER';
+    }
+    showToast('Policy query stopped', 'info');
+}
+
+async function queryPolicyCopilot() {
+    const question = document.getElementById('copilotQuestionInput').value.trim();
+    const category = document.getElementById('queryCategoryFilter').value;
+    if (!question) return;
+
+    if (copilotAbortController) {
+        copilotAbortController.abort();
+    }
+    copilotAbortController = new AbortController();
+    setCopilotStreamingUi(true);
+
+    const resultBox = document.getElementById('copilotResultBox');
+    const badge = document.getElementById('copilotGroundBadge');
+    const answerEl = document.getElementById('copilotAnswerText');
+    const timeEl = document.getElementById('copilotTime');
+
+    resultBox.style.display = 'block';
+    badge.className = 'status-badge pending';
+    badge.textContent = 'ANALYZING POLICY...';
+    answerEl.innerHTML = buildAnalyzingBannerHtml(
+        'Searching MongoDB VectorStore & verifying grounding...',
+        'RetrievalAugmentationAdvisor (strict INSUFFICIENT_POLICY_CONTEXT mode)'
+    );
+
+    try {
+        const res = await fetch(`${INTEL_API_BASE}/copilot/query/stream`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'text/event-stream'
+            },
+            signal: copilotAbortController.signal,
+            body: JSON.stringify({ question, category: category || null })
+        });
+        if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buffer = '';
+        let accumulated = '';
+        let currentEvent = 'message';
+        let matchedChunks = 0;
+
+        while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+
+            const lines = buffer.split(/\r?\n/);
+            buffer = lines.pop() || '';
+
+            for (const line of lines) {
+                if (line.startsWith('event:')) {
+                    currentEvent = line.slice(6).trim();
+                } else if (line.startsWith('data:')) {
+                    const rawData = line.slice(5).trim();
+                    if (!rawData) continue;
+                    try {
+                        const payload = JSON.parse(rawData);
+                        if (currentEvent === 'meta') {
+                            matchedChunks = payload.matchedChunks || 0;
+                            badge.className = payload.grounded ? 'status-badge success' : 'status-badge failed';
+                            badge.textContent = payload.grounded
+                                ? `STREAMING (${matchedChunks} CHUNKS)`
+                                : 'INSUFFICIENT_POLICY_CONTEXT';
+                            if (payload.grounded) {
+                                answerEl.innerHTML = '<p>Streaming grounded policy answer...</p>';
+                            }
+                        } else if (currentEvent === 'chunk' && payload.text) {
+                            accumulated += payload.text;
+                            answerEl.innerHTML = renderMarkdown(accumulated);
+                        } else if (currentEvent === 'done') {
+                            const isGrounded = payload.grounded && !accumulated.toUpperCase().includes('INSUFFICIENT_POLICY_CONTEXT');
+                            badge.className = isGrounded ? 'status-badge success' : 'status-badge failed';
+                            badge.textContent = isGrounded
+                                ? `GROUNDED IN POLICY (${matchedChunks} CHUNKS)`
+                                : 'INSUFFICIENT_POLICY_CONTEXT';
+                            timeEl.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                        }
+                    } catch (_) {
+                        // Ignore partial/non-JSON SSE lines
+                    }
+                }
+            }
+        }
+    } catch (err) {
+        if (err.name === 'AbortError') {
+            timeEl.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            return;
+        }
+        badge.className = 'status-badge failed';
+        badge.textContent = 'ERROR';
+        answerEl.textContent = `Unable to reach Policy Copilot service: ${err.message}`;
+    } finally {
+        copilotAbortController = null;
+        setCopilotStreamingUi(false);
+    }
+}
+
+/* ==================== TAB 3: ANOMALY TRIAGE ==================== */
+async function loadAnomalyAssessments() {
+    const container = document.getElementById('triageList');
+    container.innerHTML = buildAnalyzingBannerHtml(
+        'Analyzing 90-day MongoDB aggregations & RiskAssessments...',
+        'Checking spend spikes, 1-hour velocity, and new-payee flags'
+    );
+
+    try {
+        const accParam = currentAccountNumber && currentAccountNumber !== 'N/A'
+            ? `?accountNumber=${encodeURIComponent(currentAccountNumber)}`
+            : '';
+        const res = await fetch(`${INTEL_API_BASE}/triage/assessments${accParam}`);
+        if (!res.ok) throw new Error('Failed to load assessments');
+        const records = await res.json();
+
+        if (!records.length) {
+            container.innerHTML = '<div class="holo-card"><p class="panel-subtitle">No flagged anomalies recorded yet for this account.</p></div>';
+            return;
+        }
+
+        container.innerHTML = records.map(r => {
+            const a = r.assessment || {};
+            const m = r.metrics || {};
+            const holdBadge = a.requiresHold
+                ? '<span class="status-badge failed">REQUIRES HOLD</span>'
+                : '<span class="status-badge pending">MONITOR</span>';
+            return `
+                <div class="holo-card">
+                    <div class="holo-card-header">
+                        <h3>${escapeHtml(r.transactionReference)} · ${formatCurrency(r.amount)}</h3>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <span class="holo-tag">${escapeHtml(a.category || 'ANOMALY')}</span>
+                            ${holdBadge}
+                        </div>
+                    </div>
+                    <div class="meta-grid">
+                        <div class="meta-item"><span>Risk Score</span><strong>${a.score ?? '--'} / 100</strong></div>
+                        <div class="meta-item"><span>90-Day Avg Spend</span><strong>${formatCurrency(m.avg90DaySpend || 0)}</strong></div>
+                        <div class="meta-item"><span>1h Velocity</span><strong>${m.velocity1Hour ?? 0} txns</strong></div>
+                        <div class="meta-item"><span>New Payee</span><strong>${m.newPayee ? 'YES' : 'NO'}</strong></div>
+                    </div>
+                    <p class="panel-subtitle">${escapeHtml(a.reasoning || '')}</p>
+                </div>
+            `;
+        }).join('');
+    } catch (err) {
+        container.innerHTML = '<div class="holo-card"><p class="panel-subtitle">Could not load anomaly assessments. Ensure ai-intelligence-service (:8083) is running.</p></div>';
+    }
+}
+
+/* ==================== TAB 4: DISPUTE RESOLUTION ==================== */
+async function submitDispute() {
+    const input = document.getElementById('disputeClaimInput');
+    const description = input.value.trim();
+    const accountNumber = currentAccountNumber && currentAccountNumber !== 'N/A' ? currentAccountNumber : 'ACC001';
+
+    if (!description) {
+        showToast('Please describe the disputed transaction', 'error');
+        return;
+    }
+
+    const btn = document.getElementById('submitDisputeBtn');
+    btn.disabled = true;
+    startAnalyzingCard('disputeAnalyzingBox', [
+        'AI Agent calling @Tool getAccountProfile...',
+        'Inspecting @Tool getRecentTransactions...',
+        'Checking @Tool checkDeviceHistory...',
+        'Cross-referencing RAG Dispute Policy...',
+        'Drafting structured resolution ticket...'
+    ], `Account: ${accountNumber} · Autonomous OpenFeign + RAG Investigation`);
+
+    try {
+        const res = await fetch(`${INTEL_API_BASE}/disputes/submit`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ accountNumber, description })
+        });
+        btn.disabled = false;
+        stopAnalyzingCard('disputeAnalyzingBox');
+        if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            throw new Error(errBody.error || `HTTP ${res.status}`);
+        }
+        const ticket = await res.json();
+        input.value = '';
+        showToast(`Drafted ticket ${ticket.ticketId} (${ticket.approvalStatus})`, 'success');
+        await loadDisputeTickets();
+    } catch (err) {
+        btn.disabled = false;
+        stopAnalyzingCard('disputeAnalyzingBox');
+        showToast(`Dispute submission failed: ${err.message}`, 'error');
+    }
+}
+
+async function loadDisputeTickets() {
+    const container = document.getElementById('disputesList');
+    container.innerHTML = '<div class="holo-card"><p class="panel-subtitle">Loading drafted dispute tickets...</p></div>';
+
+    try {
+        const accParam = currentAccountNumber && currentAccountNumber !== 'N/A'
+            ? `?accountNumber=${encodeURIComponent(currentAccountNumber)}`
+            : '';
+        const res = await fetch(`${INTEL_API_BASE}/disputes${accParam}`);
+        if (!res.ok) throw new Error('Failed to load disputes');
+        const tickets = await res.json();
+
+        if (!tickets.length) {
+            container.innerHTML = '<div class="holo-card"><p class="panel-subtitle">No dispute tickets submitted yet.</p></div>';
+            return;
+        }
+
+        container.innerHTML = tickets.map(t => {
+            const statusClass = t.approvalStatus === 'APPROVED' ? 'success'
+                : t.approvalStatus === 'REJECTED' ? 'failed' : 'pending';
+            const actionsHtml = t.approvalStatus === 'PENDING_HUMAN_APPROVAL'
+                ? `<div class="form-row" style="margin-top:6px;">
+                        <button class="holo-btn approve" onclick="decideDispute('${escapeHtml(t.ticketId)}', true)">Approve Ticket</button>
+                        <button class="holo-btn danger" onclick="decideDispute('${escapeHtml(t.ticketId)}', false)">Reject Ticket</button>
+                   </div>`
+                : '';
+
+            const indicatorsHtml = (t.riskIndicators && t.riskIndicators.length)
+                ? `<div class="quick-actions" style="margin:6px 0 0;">${t.riskIndicators.map(ind => `<span class="holo-tag">${escapeHtml(ind)}</span>`).join('')}</div>`
+                : '';
+            const reviewerHtml = t.reviewerNotes
+                ? `<p class="panel-subtitle"><strong>Reviewer Notes:</strong> ${escapeHtml(t.reviewerNotes)}</p>`
+                : '';
+
+            return `
+                <div class="holo-card">
+                    <div class="holo-card-header">
+                        <h3>${escapeHtml(t.ticketId)} · ${escapeHtml(t.disputedTransactionReference || 'UNMATCHED')}</h3>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <span class="holo-tag">${escapeHtml(t.category || 'DISPUTE')}</span>
+                            <span class="status-badge ${statusClass}">${escapeHtml(t.approvalStatus)}</span>
+                        </div>
+                    </div>
+                    <p class="panel-subtitle"><strong>Claim:</strong> ${escapeHtml(t.customerClaim)}</p>
+                    <div class="meta-grid">
+                        <div class="meta-item"><span>Amount</span><strong>${t.disputedAmount != null ? formatCurrency(t.disputedAmount) : '--'}</strong></div>
+                        <div class="meta-item"><span>Recommended Action</span><strong>${escapeHtml(t.recommendedAction || '--')}</strong></div>
+                        <div class="meta-item"><span>Policy Cited</span><strong>${escapeHtml(t.policyReference || '--')}</strong></div>
+                    </div>
+                    <p class="panel-subtitle"><strong>AI Investigation:</strong> ${escapeHtml(t.investigationSummary || '')}</p>
+                    ${indicatorsHtml}
+                    ${reviewerHtml}
+                    ${actionsHtml}
+                </div>
+            `;
+        }).join('');
+    } catch (err) {
+        container.innerHTML = '<div class="holo-card"><p class="panel-subtitle">Could not load dispute tickets.</p></div>';
+    }
+}
+
+async function decideDispute(ticketId, approved) {
+    try {
+        const res = await fetch(`${INTEL_API_BASE}/disputes/${encodeURIComponent(ticketId)}/decision`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                approved,
+                reviewerNotes: approved ? 'Approved by compliance reviewer in UI' : 'Rejected by compliance reviewer in UI'
+            })
+        });
+        if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            throw new Error(errBody.error || `HTTP ${res.status}`);
+        }
+        showToast(`Ticket ${ticketId} ${approved ? 'APPROVED' : 'REJECTED'}`, 'success');
+        await loadDisputeTickets();
+    } catch (err) {
+        showToast(`Could not update ticket: ${err.message}`, 'error');
+    }
 }

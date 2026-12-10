@@ -7,11 +7,14 @@ import com.jag.transaction_service.entity.nosql.TransactionEventLog;
 import com.jag.transaction_service.entity.sql.IdempotencyRecord;
 import com.jag.transaction_service.entity.sql.Transaction;
 import com.jag.transaction_service.entity.sql.TransactionStatus;
+import com.jag.transaction_service.event.TransactionSettledEvent;
 import com.jag.transaction_service.repository.nosql.TransactionEventLogRepository;
 import com.jag.transaction_service.repository.sql.IdempotencyRecordRepository;
 import com.jag.transaction_service.repository.sql.TransactionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +35,10 @@ public class TransactionService {
     private final IdempotencyRecordRepository idempotencyRecordRepository;
     private final TransactionEventLogRepository eventLogRepository;
     private final ObjectMapper objectMapper;
+    private final KafkaTemplate<String, TransactionSettledEvent> kafkaTemplate;
+
+    @Value("${app.kafka.topics.transaction-settled:transaction-settled-events}")
+    private String transactionSettledTopic;
 
     @Transactional
     public TransactionResponse processTransaction(TransactionRequest request) {
@@ -70,7 +77,30 @@ public class TransactionService {
         // 5. Fire async MongoDB document audit log
         logTransactionEventAsync(request, internalRef);
 
+        // 6. Publish TransactionSettledEvent to Kafka for AI Anomaly Triage
+        publishTransactionSettledEvent(transaction);
+
         return TransactionResponse.fromEntity(transaction);
+    }
+
+    private void publishTransactionSettledEvent(Transaction transaction) {
+        TransactionSettledEvent event = new TransactionSettledEvent(
+                transaction.getTransactionReference(),
+                transaction.getSourceAccount(),
+                transaction.getDestinationAccount(),
+                transaction.getAmount(),
+                transaction.getTransactionType(),
+                transaction.getStatus().name(),
+                Instant.now()
+        );
+        try {
+            kafkaTemplate.send(transactionSettledTopic, transaction.getSourceAccount(), event);
+            log.info("Published TransactionSettledEvent for ref={} to topic={}",
+                    transaction.getTransactionReference(), transactionSettledTopic);
+        } catch (Exception ex) {
+            log.warn("Failed to publish TransactionSettledEvent for ref={}: {}",
+                    transaction.getTransactionReference(), ex.getMessage());
+        }
     }
 
     @Transactional(readOnly = true)

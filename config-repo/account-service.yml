@@ -1,0 +1,7 @@
+server:
+  port: 8081
+
+app:
+  llm:
+    chat-model: qwen3.5:4b
+    coding-model: qwen2.5-coder:7b

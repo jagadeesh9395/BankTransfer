@@ -1,0 +1,7 @@
+server:
+  port: 8082
+
+app:
+  kafka:
+    topics:
+      transaction-settled: transaction-settled-events

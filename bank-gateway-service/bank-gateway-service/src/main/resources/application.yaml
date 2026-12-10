@@ -3,6 +3,12 @@ server:
 spring:
   application:
     name: bank-gateway-service
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 25MB
+  config:
+    import: optional:configserver:${CONFIG_SERVER_URI:http://localhost:8888}
   cloud:
     gateway:
       server:
@@ -16,6 +22,10 @@ spring:
               uri: lb://transaction-service
               predicates:
                 - Path=/api/v1/transactions/**
+            - id: AI-INTELLIGENCE-SERVICE
+              uri: lb://ai-intelligence-service
+              predicates:
+                - Path=/api/v1/intelligence/**,/api/v1/copilot/**,/api/v1/triage/**,/api/v1/disputes/**
 
 eureka:
   client:

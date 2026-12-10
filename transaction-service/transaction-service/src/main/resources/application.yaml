@@ -4,6 +4,8 @@ server:
 spring:
   application:
     name: transaction-service
+  config:
+    import: optional:configserver:${CONFIG_SERVER_URI:http://localhost:8888}
   datasource:
     url: jdbc:mysql://localhost:3306/transaction_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
     username: root
@@ -18,9 +20,21 @@ spring:
         dialect: org.hibernate.dialect.MySQLDialect
 
   # Secondary NoSQL Store (MongoDB)
-  data:
-    mongodb:
-      uri: mongodb://localhost:27017/bank_transaction_logs
+  mongodb:
+    uri: mongodb://localhost:27017/bank_transaction_logs
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+
+app:
+  kafka:
+    topics:
+      transaction-settled: transaction-settled-events
 
 eureka:
   client:
